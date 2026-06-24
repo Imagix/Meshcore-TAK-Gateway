@@ -137,7 +137,7 @@ To ensure clean field telemetry and uninterrupted communications, tracker nodes 
 
 ### 7. Developer/Maintenance Documentation for Gateway Software
 
-The gateway core architecture (`meshcore_advert_ots_gateway_v1.0.py`) operates as a single-threaded execution pipeline looping at a designated interval. Understanding this flow is essential for script maintenance:
+The gateway core architecture (`meshcore-cot-gatewayd.py`) operates as a single-threaded execution pipeline looping at a designated interval. Understanding this flow is essential for script maintenance:
 
 * **Execution Order:** Rather than relying on race-prone concurrent threads, the script fires sequence loops in a clean, deterministic order: **Flood Advert Transmission $\rightarrow$ Contact Roster Sync $\rightarrow$ Outbound Telemetry Routing Loop $\rightarrow$ Cooldown Cooldown Cooldown Sleep**.
 * **Action 1 (Flood Advertisement):** Uses `subprocess.run` to call the `meshcore-cli` system binary, sending a `-s [SERIAL_PORT] floodadv` parameter string to force the companion radio to broadcast an immediate flood-routed presence advert across the mesh.
@@ -185,24 +185,43 @@ sequenceDiagram
 
 ---
 
-### 8. Python Environment Installation and Prerequisites
+### 8. Installation
 
-To build the required execution workspace on the Raspberry Pi terminal, run the following setup script sequence:
+Build and install the Debian package from a checkout of this repository:
 
 ```bash
-# Update local repository indexes
-sudo apt update && sudo apt install -y python3 python3-pip python3-venv
-
-# Initialize isolated python virtual environment
-python3 -m venv ~/meshcore_env
-
-# Activate the virtual environment
-source ~/meshcore_env/bin/activate
-
-# Install any essential wheels or dependencies required by the CLI tool core
-pip install --upgrade pip
+sudo apt install -y dpkg-dev debhelper
+git clone https://github.com/DrGeeks/Meshcore-TAK-Gateway.git
+cd Meshcore-TAK-Gateway
+dpkg-buildpackage -us -uc -b
+sudo apt install -y ../meshcore-cot-gateway_*.deb
 
 ```
+
+The package's `postinst` is idempotent and runs again on every upgrade. It will:
+
+* Create a dedicated, unprivileged `meshcore` system account and add it to
+  the `dialout` group so it can access the companion radio's serial port.
+* Run `pipx install --global meshcore-cli` (pulling in `pipx` as a normal
+  package dependency), which builds an isolated venv under
+  `/opt/pipx/venvs/meshcore-cli` and exposes the CLI at
+  `/usr/local/bin/meshcore-cli`. Because pipx resolves this venv on the
+  target machine at install time, the `.deb` itself stays
+  `Architecture: all`. The gateway script only uses the Python standard
+  library, so it runs under the system `python3` — no venv of its own is
+  needed.
+* Install `meshcore-cot-gatewayd.py` to `/usr/share/meshcore-cot-gateway/`
+  and `meshcore-cot-gateway.service` as a systemd unit.
+
+After installing, place your mTLS credentials (see section 5) at
+`/var/lib/meshcore-cot-gateway/truststore.pem`,
+`/var/lib/meshcore-cot-gateway/client.crt`, and
+`/var/lib/meshcore-cot-gateway/client.key`, then start the service
+(section 10).
+
+Running `sudo apt purge meshcore-cot-gateway` removes the `meshcore-cli`
+pipx install, the `meshcore` system account, and everything under
+`/var/lib/meshcore-cot-gateway`, including any certificates placed there.
 
 ---
 
@@ -219,28 +238,28 @@ The runtime lifespan of the gateway automation loop is managed by the system ser
 
 * **Start the Service:**
 ```bash
-sudo systemctl start mesh-gateway.service
+sudo systemctl start meshcore-cot-gateway.service
 
 ```
 
 
 * **Restart the Service:**
 ```bash
-sudo systemctl restart mesh-gateway.service
+sudo systemctl restart meshcore-cot-gateway.service
 
 ```
 
 
 * **Stop the Service:**
 ```bash
-sudo systemctl stop mesh-gateway.service
+sudo systemctl stop meshcore-cot-gateway.service
 
 ```
 
 
 * **Monitor Service Status & Live Logs:**
 ```bash
-sudo systemctl status mesh-gateway.service
+sudo systemctl status meshcore-cot-gateway.service
 
 ```
 
@@ -254,12 +273,11 @@ If debugging code updates or testing serial port connectivity manually, you must
 
 ```bash
 # Stop background service to free the serial interface port
-sudo systemctl stop mesh-gateway.service
+sudo systemctl stop meshcore-cot-gateway.service
 
-# Activate the environment and execute the program file interactively
-source ~/meshcore_env/bin/activate
-cd ~/meshcore_env/
-python3 meshcore_advert_ots_gateway_v1.0.py
+# Run the script interactively from the gateway's runtime folder
+cd /var/lib/meshcore-cot-gateway
+sudo -u meshcore python3 /usr/share/meshcore-cot-gateway/meshcore-cot-gatewayd.py
 
 ```
 

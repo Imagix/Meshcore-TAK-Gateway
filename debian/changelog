@@ -1,0 +1,8 @@
+meshcore-cot-gateway (1.0-1) unstable; urgency=medium
+
+  * Initial packaging. meshcore-cli is installed via "pipx install
+    --global" in postinst, keeping the package Architecture: all since
+    pipx resolves architecture-specific wheels on the target machine at
+    install time rather than baking them into the build.
+
+ -- Andre Kostur <andre@kostur.net>  Tue, 23 Jun 2026 19:57:22 -0700

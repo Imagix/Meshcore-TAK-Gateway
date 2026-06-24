@@ -1,0 +1,19 @@
+#!/bin/sh
+set -e
+
+GATEWAY_USER=meshcore
+GATEWAY_HOME=/var/lib/meshcore-cot-gateway
+
+case "$1" in
+  purge)
+    pipx uninstall --global meshcore-cli >/dev/null 2>&1 || true
+    rm -rf "$GATEWAY_HOME"
+    if getent passwd "$GATEWAY_USER" >/dev/null; then
+        deluser --quiet --system "$GATEWAY_USER" >/dev/null 2>&1 || true
+    fi
+    ;;
+esac
+
+#DEBHELPER#
+
+exit 0

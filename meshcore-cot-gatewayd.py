@@ -12,6 +12,7 @@ import re
 DEBUG_MODE = False         # True: prints raw meshcli payloads and link telemetry
 USE_FTS = True           # True: streams to FreeTAKServer | False: standalone offline testing
 SERIAL_PORT = "/dev/ttyACM0"
+MESHCORE_CLI_BIN = "/usr/local/bin/meshcore-cli"  # pipx --global shim
 
 TAK_SERVER_IP = "argustak.com"
 TAK_SERVER_PORT = 8089  # SSL TCP CoT Stream Port
@@ -135,7 +136,7 @@ def fetch_device_contacts():
     with serial_lock:
         try:
             result = subprocess.run(
-                ["/home/meshcore/meshcore_env/bin/meshcore-cli", "-s", SERIAL_PORT, "contacts"],
+                [MESHCORE_CLI_BIN, "-s", SERIAL_PORT, "contacts"],
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=12
             )
             return result.stdout
@@ -217,7 +218,7 @@ def outbound_polling_engine():
                     try:
                         # Step 1: Tell the radio to reset the path and fall back to flood routing
                         subprocess.run(
-                            ["/home/meshcore/meshcore_env/bin/meshcore-cli", "-s", SERIAL_PORT, "reset_path", callsign],
+                            [MESHCORE_CLI_BIN, "-s", SERIAL_PORT, "reset_path", callsign],
                             stdout=subprocess.PIPE, 
                             stderr=subprocess.PIPE, 
                             text=True, 
@@ -227,7 +228,7 @@ def outbound_polling_engine():
         
                         # Step 2: Request the telemetry payload immediately after path reset
                         result = subprocess.run(
-                            ["/home/meshcore/meshcore_env/bin/meshcore-cli", "-j", "-s", SERIAL_PORT, "req_telemetry", callsign],
+                            [MESHCORE_CLI_BIN, "-j", "-s", SERIAL_PORT, "req_telemetry", callsign],
                             stdout=subprocess.PIPE, 
                             stderr=subprocess.PIPE, 
                             text=True, 
@@ -347,7 +348,7 @@ if __name__ == "__main__":
             print(f"[{time.strftime('%H:%M:%S')}] [ACTION 1] Ordering companion device to send flood advertisement...")
             try:
                 # Utilizing the global SERIAL_PORT and meshcli's native floodadv operation
-                subprocess.run(["/home/meshcore/meshcore_env/bin/meshcore-cli", "-s", SERIAL_PORT, "floodadv"], check=True)
+                subprocess.run([MESHCORE_CLI_BIN, "-s", SERIAL_PORT, "floodadv"], check=True)
                 print(f"[{time.strftime('%H:%M:%S')}] [SUCCESS] Flood advertisement transmitted successfully.")
             except subprocess.CalledProcessError as e:
                 print(f"[-] [ERROR] meshcore-cli failed to broadcast advertisement: {e}")

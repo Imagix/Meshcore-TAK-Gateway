@@ -1,0 +1,47 @@
+#!/bin/sh
+set -e
+
+GATEWAY_USER=meshcore
+GATEWAY_GROUP=meshcore
+GATEWAY_HOME=/var/lib/meshcore-cot-gateway
+
+case "$1" in
+  configure)
+    # Dedicated system account that owns the runtime state dir and runs the service.
+    if ! getent passwd "$GATEWAY_USER" >/dev/null; then
+        adduser --system --group --home "$GATEWAY_HOME" \
+            --shell /usr/sbin/nologin \
+            --gecos "MeshCore TAK Gateway service account" \
+            "$GATEWAY_USER"
+    fi
+
+    # The companion radio is a USB serial device; dialout grants access to it.
+    adduser "$GATEWAY_USER" dialout >/dev/null 2>&1 || true
+
+    # meshcore-cli is kept in its own pipx-managed venv (/opt/pipx/venvs),
+    # isolated from system Python and resolved for this machine's
+    # architecture at install time, with a shim at /usr/local/bin.
+    pipx install --global --quiet meshcore-cli || pipx upgrade --global meshcore-cli
+
+    if [ ! -e "$GATEWAY_HOME/truststore.pem" ] || [ ! -e "$GATEWAY_HOME/client.crt" ] || [ ! -e "$GATEWAY_HOME/client.key" ]; then
+        cat <<EOF
+
+meshcore-cot-gateway: TAK server mTLS credentials are missing.
+The service will start but cannot deliver telemetry until you place:
+
+    $GATEWAY_HOME/truststore.pem
+    $GATEWAY_HOME/client.crt
+    $GATEWAY_HOME/client.key
+
+(see /usr/share/doc/meshcore-cot-gateway/README.md), then run:
+
+    sudo systemctl restart meshcore-cot-gateway.service
+
+EOF
+    fi
+    ;;
+esac
+
+#DEBHELPER#
+
+exit 0
