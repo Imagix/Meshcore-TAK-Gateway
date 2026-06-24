@@ -1,3 +1,35 @@
+meshcore-cot-gateway (1.2-1) unstable; urgency=medium
+
+  * Extracted the gateway's hardcoded configuration variables (serial
+    port, TAK server endpoint, mTLS credential paths, poll interval,
+    debug/use_fts flags, TAK group/role) into an INI-style config file
+    installed at /etc/meshcore-cot-gateway/meshcore-cot-gateway.conf and
+    shipped as a conffile so local edits survive upgrades. The daemon
+    reads this file by default; --config overrides the path for manual
+    runs.
+  * Stopped maintaining a separate debian/meshcore-cot-gateway.service;
+    the package now installs the root meshcore-cot-gateway.service file
+    directly via debian/meshcore-cot-gateway.install, so there is a
+    single copy of the unit.
+  * Added a meshcore-cot-gatewayd shim script installed to /usr/sbin/,
+    which re-execs the gateway under the venv's python3. The systemd
+    unit's ExecStart now launches this shim instead of invoking the venv
+    interpreter against meshcore-cot-gatewayd.py directly.
+
+ -- Andre Kostur <andre@kostur.net>  Tue, 23 Jun 2026 22:30:00 -0700
+
+meshcore-cot-gateway (1.1-1) unstable; urgency=medium
+
+  * Gateway script now talks to the companion radio via the native
+    "meshcore" Python library instead of shelling out to meshcore-cli.
+    postinst now builds a dedicated venv at /opt/meshcore-cot-gateway/venv
+    and pip-installs "meshcore" into it at install time (still
+    Architecture: all, since pip resolves wheels on the target machine);
+    the systemd unit's ExecStart runs from that venv instead of system
+    python3. Dropped the pipx dependency.
+
+ -- Andre Kostur <andre@kostur.net>  Tue, 23 Jun 2026 12:00:00 -0700
+
 meshcore-cot-gateway (1.0-1) unstable; urgency=medium
 
   * Initial packaging. meshcore-cli is installed via "pipx install

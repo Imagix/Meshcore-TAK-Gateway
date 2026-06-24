@@ -7,9 +7,10 @@ Type=simple
 User=meshcore
 Group=meshcore
 WorkingDirectory=/var/lib/meshcore-cot-gateway
-# meshcore-cli itself lives in its own pipx-managed venv (/opt/pipx/venvs);
-# the gateway script only uses the stdlib, so it runs under system python3.
-ExecStart=/usr/bin/python3 /usr/share/meshcore-cot-gateway/meshcore-cot-gatewayd.py
+# The shim at /usr/sbin/meshcore-cot-gatewayd re-execs the gateway under the
+# dedicated venv (/opt/meshcore-cot-gateway/venv) built in postinst, since the
+# gateway imports the "meshcore" library directly rather than via system python3.
+ExecStart=/usr/sbin/meshcore-cot-gatewayd
 Restart=on-failure
 RestartSec=5
 # Optional: Aggressive logging buffer flush

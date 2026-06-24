@@ -11,7 +11,7 @@ Package: meshcore-cot-gateway
 Architecture: all
 Depends: ${misc:Depends},
          python3 (>= 3.9),
-         pipx,
+         python3-venv,
          adduser
 Description: MeshCore LoRa mesh to TAK (Cursor on Target) gateway
  Bridges a MeshCore companion radio attached to a LoRa mesh network
@@ -19,11 +19,12 @@ Description: MeshCore LoRa mesh to TAK (Cursor on Target) gateway
  .
  The gateway periodically broadcasts mesh adverts, synchronizes the
  companion radio's contact roster, polls field trackers for GPS and
- battery telemetry via meshcore-cli, and streams the resulting CoT
- XML position reports to the configured TAK server over a secure
- mTLS connection.
+ battery telemetry via the native "meshcore" Python library, and
+ streams the resulting CoT XML position reports to the configured
+ TAK server over a secure mTLS connection.
  .
  This package creates a dedicated "meshcore" system account and runs
- the gateway as the meshcore-cot-gateway systemd service. meshcore-cli is
- installed and kept isolated from system Python via "pipx install
- --global", so this package itself stays architecture-independent.
+ the gateway as the meshcore-cot-gateway systemd service. The
+ "meshcore" library is installed into a dedicated venv at install
+ time via pip, keeping it isolated from system Python while this
+ package itself stays architecture-independent.

@@ -1,1 +1,4 @@
 meshcore-cot-gatewayd.py usr/share/meshcore-cot-gateway/
+meshcore-cot-gatewayd usr/sbin/
+meshcore-cot-gateway.conf etc/meshcore-cot-gateway/
+meshcore-cot-gateway.service usr/lib/systemd/system/

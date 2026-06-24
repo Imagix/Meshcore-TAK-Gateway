@@ -4,6 +4,7 @@ set -e
 GATEWAY_USER=meshcore
 GATEWAY_GROUP=meshcore
 GATEWAY_HOME=/var/lib/meshcore-cot-gateway
+VENV_DIR=/opt/meshcore-cot-gateway/venv
 
 case "$1" in
   configure)
@@ -18,10 +19,14 @@ case "$1" in
     # The companion radio is a USB serial device; dialout grants access to it.
     adduser "$GATEWAY_USER" dialout >/dev/null 2>&1 || true
 
-    # meshcore-cli is kept in its own pipx-managed venv (/opt/pipx/venvs),
-    # isolated from system Python and resolved for this machine's
-    # architecture at install time, with a shim at /usr/local/bin.
-    pipx install --global --quiet meshcore-cli || pipx upgrade --global meshcore-cli
+    # The gateway imports the "meshcore" library directly, so it needs its
+    # own Python environment rather than a shimmed CLI binary. Building the
+    # venv at install time (instead of baking it into the .deb) lets pip
+    # resolve the right wheels for this machine's architecture, keeping the
+    # package itself Architecture: all.
+    python3 -m venv "$VENV_DIR"
+    "$VENV_DIR/bin/pip" install --quiet --upgrade pip
+    "$VENV_DIR/bin/pip" install --quiet --upgrade meshcore
 
     if [ ! -e "$GATEWAY_HOME/truststore.pem" ] || [ ! -e "$GATEWAY_HOME/client.crt" ] || [ ! -e "$GATEWAY_HOME/client.key" ]; then
         cat <<EOF

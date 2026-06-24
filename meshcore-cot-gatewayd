@@ -1,0 +1,10 @@
+#!/bin/sh
+# Shim installed at /usr/sbin/meshcore-cot-gatewayd: re-execs the gateway
+# under the dedicated venv built in postinst (/opt/meshcore-cot-gateway/venv),
+# since the venv's python isn't on the system PATH/exec search.
+set -e
+
+VENV_DIR=/opt/meshcore-cot-gateway/venv
+GATEWAY_SCRIPT=/usr/share/meshcore-cot-gateway/meshcore-cot-gatewayd.py
+
+exec "$VENV_DIR/bin/python3" "$GATEWAY_SCRIPT" "$@"
