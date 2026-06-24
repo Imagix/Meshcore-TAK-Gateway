@@ -1,0 +1,41 @@
+name: Build and Release Debian Package
+
+on:
+  push:
+    tags:
+      - 'v*' # Triggers the workflow only when a tag starting with 'v' is pushed
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    
+    # Required permissions to create a release and upload assets
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Install packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y devscripts debhelper build-essential
+
+      - name: Resolve project dependencies
+        # Automatically parses your debian/control file and installs requirements
+        run: sudo mk-build-deps -i -r -t "apt-get -o Debug::pkgProblemResolver=yes --no-install-recommends -y"
+
+      - name: Build Debian Package
+        # -us -uc skips GPG signing; -b builds binary packages (includes 'all')
+        run: dpkg-buildpackage -us -uc -b
+
+      - name: Publish GitHub Release and Upload Asset
+        uses: softprops/action-gh-release@v3
+        with:
+          # Automatically attaches any .deb files located in the parent directory
+          files: |
+            ../*.deb
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
